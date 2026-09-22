@@ -97,7 +97,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Layouts.all[field.stringValue] = Layouts.capture()
     }
 
-    private func syncMenuIcon() { item.isVisible = !UserDefaults.standard.bool(forKey: "hideMenuIcon") }
+    // Setting isVisible re-triggers UserDefaults.didChangeNotification even when unchanged,
+    // which would call this again — guard so the loop stops instead of overflowing the stack.
+    private func syncMenuIcon() {
+        let visible = !UserDefaults.standard.bool(forKey: "hideMenuIcon")
+        if item.isVisible != visible { item.isVisible = visible }
+    }
 
     // Opening the app while it's running (Finder, Spotlight) shows Settings: the way back when the icon is hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
