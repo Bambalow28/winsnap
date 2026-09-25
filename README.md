@@ -1,6 +1,14 @@
-# WinSnap
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="WinSnap app icon">
+</p>
 
-A small macOS window manager in Swift. No dependencies.
+<h1 align="center">WinSnap</h1>
+
+<p align="center">A small macOS window manager. Snap windows with hotkeys, a radial menu, or by dragging to an edge.</p>
+
+<p align="center"><sub>macOS · Swift · no dependencies</sub></p>
+
+## What it does
 
 - **Hotkeys** (⌃⌥ + key): arrows = halves, U I J K = quarters, D F G = thirds, E T = two-thirds, ↩ maximize, C center, ⌫ restore, ⌃⌥⌘ ← → = previous/next display. Remap them in Settings.
 - **Radial snap:** hold ⌃⌘, move toward a sector, release. Hovering a sector previews where the window lands.
