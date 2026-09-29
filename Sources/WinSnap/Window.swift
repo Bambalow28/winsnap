@@ -14,10 +14,20 @@ enum Window {
         return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
     }
 
+    /// Focused window of the frontmost app. The system-wide focused-app query intermittently fails (and some apps
+    /// report no focused window), so fall back to the workspace's frontmost app and its main/first window.
     static func focused() -> AXUIElement? {
-        guard let app = attr(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute),
-              let win = attr(app as! AXUIElement, kAXFocusedWindowAttribute) else { return nil }
-        return (win as! AXUIElement)
+        var app = attr(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute).map { $0 as! AXUIElement }
+        if app == nil, let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
+            app = AXUIElementCreateApplication(pid)
+        }
+        guard let app else { return nil }
+        for name in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
+            if let w = attr(app, name) { return (w as! AXUIElement) }
+        }
+        var pid: pid_t = 0
+        AXUIElementGetPid(app, &pid)
+        return windows(of: pid).first
     }
 
     /// The window under a Cocoa-space point (the element itself, or the window it belongs to).
