@@ -50,6 +50,7 @@ private struct Recorder: View {
             monitor == nil ? start() : stop()
         }
         .frame(minWidth: 110)
+        .onDisappear { if monitor != nil { stop() } }
     }
 
     // Carbon swallows registered combos before AppKit sees them, so unbind everything while recording.
@@ -141,5 +142,8 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 720)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            setups = DisplayMemory.saved.count
+        }
     }
 }

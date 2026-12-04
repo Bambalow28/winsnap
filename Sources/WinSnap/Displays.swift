@@ -41,9 +41,15 @@ final class DisplayMemory {
     /// Save the current windows under the current setup. Skipped while displays are changing, or when the setup
     /// isn't the one we were tracking: then macOS just shuffled windows and saving would overwrite the good data.
     func snapshot() {
-        guard enabled, settle == nil, Self.currentKey() == known, AXIsProcessTrusted() else { return }
-        let windows = Layouts.capture()
-        if !windows.isEmpty { Self.saved[known] = windows }
+        guard enabled, settle == nil, !NSScreen.screens.isEmpty, Self.currentKey() == known, AXIsProcessTrusted() else { return }
+        var all = Self.saved
+        let fresh = Layouts.capture(), seen = Set(fresh.map(\.bundleID))
+        // Apps with no windows this pass (quit, or busy past the AX timeout) keep their last placements.
+        // ponytail: those entries never expire; harmless, restore skips apps without windows.
+        let windows = fresh + (all[known] ?? []).filter { !seen.contains($0.bundleID) }
+        guard !fresh.isEmpty, all[known] != windows else { return }
+        all[known] = windows
+        Self.saved = all
     }
 
     private func changed(wake: Bool) {

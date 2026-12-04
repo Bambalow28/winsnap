@@ -118,7 +118,6 @@ func apply(_ a: Action, window: AXUIElement? = nil, screen forced: NSScreen? = n
     if !r.isRestore && lastSet[key] != r.cur { original[key] = prior ?? r.cur }
     Window.set(w, flip(r.target.integral))
     lastSet[key] = Window.frame(w)  // read back: apps may clamp to their min/max size
-    DisplayMemory.shared.snapshot()
 }
 
 /// Pure check used by `--selftest`, kept next to the code it guards.

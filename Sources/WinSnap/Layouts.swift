@@ -1,6 +1,6 @@
 import AppKit
 
-struct SavedWindow: Codable {
+struct SavedWindow: Codable, Equatable {
     let bundleID: String
     let title: String
     let frame: CGRect   // AX space
@@ -36,15 +36,23 @@ enum Layouts {
     }
 
     static func restore(_ saved: [SavedWindow]) {
-        var used = Set<CFHashCode>()
-        for s in saved {
-            guard NSScreen.screens.contains(where: { $0.frame.intersects(flip(s.frame)) }),
-                  let app = NSRunningApplication.runningApplications(withBundleIdentifier: s.bundleID).first else { continue }
-            // Match by title first (tab-less apps), else take the next unclaimed window in AX order.
-            let free = Window.windows(of: app.processIdentifier).filter { !used.contains(CFHash($0)) }
-            guard let w = free.first(where: { Window.title($0) == s.title }) ?? free.first else { continue }
-            used.insert(CFHash(w))
-            Window.set(w, s.frame)
+        let onScreen = saved.filter { s in NSScreen.screens.contains { $0.frame.intersects(flip(s.frame)) } }
+        // Unplaced windows per app, read once: (window, title).
+        var free: [String: [(AXUIElement, String)]] = [:]
+        for id in Set(onScreen.map(\.bundleID)) {
+            free[id] = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+                .flatMap { Window.windows(of: $0.processIdentifier) }.map { ($0, Window.title($0)) }
+        }
+        // Exact title matches go first, so a saved window whose title changed can't steal another's match;
+        // the rest take the remaining windows in AX order.
+        var rest: [SavedWindow] = []
+        for s in onScreen {
+            if let i = free[s.bundleID]?.firstIndex(where: { $0.1 == s.title }) {
+                Window.set(free[s.bundleID]!.remove(at: i).0, s.frame)
+            } else { rest.append(s) }
+        }
+        for s in rest where free[s.bundleID]?.isEmpty == false {
+            Window.set(free[s.bundleID]!.removeFirst().0, s.frame)
         }
     }
 }

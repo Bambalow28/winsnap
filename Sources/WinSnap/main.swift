@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.register(defaults: ["dragSnap": true, "rememberDisplays": true, "orientation": "auto", "hideMenuIcon": false])
         // Prompts the first time; the grant is what lets us move other apps' windows.
         AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
+        // A beachballing app otherwise blocks every AX call (and so our main thread) for ~6s; set on the
+        // system-wide element, this timeout applies to all elements.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)
         item.button?.image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: "WinSnap")
         syncMenuIcon()
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
